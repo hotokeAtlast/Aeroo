@@ -356,6 +356,15 @@ export function calculateMemberSummary(
     .filter((a) => a.memberId === member.id)
     .sort((a, b) => a.startHour - b.startHour);
 
+  return calculateMemberSummaryFromActivities(member, memberActivities, hourlyPm25, hourlyPm10);
+}
+
+function calculateMemberSummaryFromActivities(
+  member: FamilyMember,
+  memberActivities: PlannedActivity[],
+  hourlyPm25: number[],
+  hourlyPm10?: number[]
+): MemberBudgetSummary {
   let cumulativePct = 0;
   let totalDoseUg = 0;
   let totalCo2Kg = 0;
@@ -642,14 +651,38 @@ export function simulateIndoorHacksImpact(
     return next;
   });
 
+  const projectedByActivity = new Map<PlannedActivity, PlannedActivity>();
+  activities.forEach((activity, index) => {
+    projectedByActivity.set(activity, projectedActivities[index]);
+  });
+  const activitiesByMember = new Map<string, PlannedActivity[]>();
+  for (const activity of activities) {
+    const memberActivities = activitiesByMember.get(activity.memberId);
+    if (memberActivities) {
+      memberActivities.push(activity);
+    } else {
+      activitiesByMember.set(activity.memberId, [activity]);
+    }
+  }
+
   let baselineSum = 0;
   let projectedSum = 0;
   let totalDoseSavedUg = 0;
   let totalCo2SavedKg = 0;
 
   const memberComparisons = members.map((member) => {
-    const base = calculateMemberSummary(member, activities, hourlyPm25);
-    const proj = calculateMemberSummary(member, projectedActivities, hourlyPm25);
+    const memberActivities = (activitiesByMember.get(member.id) ?? [])
+      .slice()
+      .sort((a, b) => a.startHour - b.startHour);
+    const projectedMemberActivities = memberActivities.map(
+      (activity) => projectedByActivity.get(activity) ?? activity
+    );
+    const base = calculateMemberSummaryFromActivities(member, memberActivities, hourlyPm25);
+    const proj = calculateMemberSummaryFromActivities(
+      member,
+      projectedMemberActivities,
+      hourlyPm25
+    );
     baselineSum += base.usedPct;
     projectedSum += proj.usedPct;
     totalDoseSavedUg += Math.max(0, base.totalDoseUg - proj.totalDoseUg);

@@ -110,7 +110,7 @@ Aeroo integrates Google's **Gemini API** (`@google/genai` SDK) strictly on the E
    ```
 4. **Run unit tests, type-check, and production build**
    ```bash
-   npx tsx --test src/lib/exposureEngine.test.ts
+   npm test
    npm run lint
    npm run build
    ```
