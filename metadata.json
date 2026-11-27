@@ -1,0 +1,6 @@
+{
+  "name": "ClearLedger — Family PM2.5 Exposure Budget",
+  "description": "GenAI-powered winter smog assistant that turns AQI into personal daily PM2.5 exposure budgets, concrete routine swaps, indoor air hacks, and community low-emission impact.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
