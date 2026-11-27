@@ -55,7 +55,7 @@ Aeroo integrates Google's **Gemini API** (`@google/genai` SDK) strictly on the E
 ## Architecture & Tech Stack
 
 - **Frontend**: React 19, TypeScript, Tailwind CSS v4, Vite, Lucide icons
-- **Backend**: Express (`server.ts`) mounting Vite middleware in development and serving the built SPA in production
+- **Backend**: Express API (`api/_app.ts`) mounted by `server.ts` locally (Vite middleware in dev, `dist/` in production) and exposed as Vercel Serverless Functions (`api/*.ts` + `vercel.json`) in production
 - **GenAI**: `@google/genai` SDK (`gemini-3.1-flash-lite` primary)
 - **Live Air Quality Data**: Open-Meteo Air Quality API proxied via `GET /api/air-quality`
 - **Pure Domain Engine & Tests**: Decoupled PM2.5 dose, swap optimizer, hack simulator, and community impact math in `src/lib/exposureEngine.ts`, covered by deterministic `node:test` unit tests in `src/lib/exposureEngine.test.ts`.
@@ -63,7 +63,16 @@ Aeroo integrates Google's **Gemini API** (`@google/genai` SDK) strictly on the E
 ### Project Structure
 
 ```text
-├── server.ts                          # Express API server (Gemini endpoints + Open-Meteo proxy)
+├── api/
+│   ├── _app.ts                        # Shared Express API app (Gemini + Open-Meteo routes)
+│   ├── air-quality.ts                 # Vercel Serverless endpoint: GET /api/air-quality
+│   ├── india-cities.ts                # Vercel Serverless endpoint: GET /api/india-cities
+│   └── assistant/
+│       ├── brief.ts                   # Vercel Serverless endpoint: POST /api/assistant/brief
+│       ├── chat.ts                    # Vercel Serverless endpoint: POST /api/assistant/chat
+│       └── community-notice.ts        # Vercel Serverless endpoint: POST /api/assistant/community-notice
+├── server.ts                          # Local Express server (mounts api/_app.ts + Vite/dist)
+├── vercel.json                        # Vercel build, outputDirectory, and SPA fallback config
 ├── src/
 │   ├── App.tsx                        # Workspace shell, sidebar roster, persistence & state
 │   ├── lib/
@@ -105,3 +114,13 @@ Aeroo integrates Google's **Gemini API** (`@google/genai` SDK) strictly on the E
    npm run lint
    npm run build
    ```
+
+---
+
+## Deploying to Vercel
+
+Aeroo is configured out of the box for Vercel using `vercel.json` and serverless endpoints under `api/`:
+
+1. Import the repository into Vercel (Framework Preset: **Vite**, Build Command: `npm run build`, Output Directory: `dist` — automatically configured via `vercel.json`).
+2. Add `GEMINI_API_KEY` under **Project Settings → Environment Variables** so `/api/assistant/brief`, `/api/assistant/chat`, and `/api/assistant/community-notice` can authenticate with Gemini.
+3. Deploy — static assets are served from `dist/` and all `/api/*` endpoints run as Vercel Serverless Functions.
